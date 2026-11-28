@@ -40,6 +40,8 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 .kb button.hit{background:var(--right);border-color:var(--right);color:var(--bg)}
 .kb button.miss{opacity:.35;text-decoration:line-through;text-decoration-color:var(--wrong);text-decoration-thickness:3px}
 .kb button:disabled{cursor:default}
+.kb.rest{opacity:.35;pointer-events:none;transition:opacity .3s}
+.scene svg{overflow:visible}
 .msg{min-height:30px;text-align:center;font:400 24px/1.15 "Gochi Hand",cursive}
 .again{display:none;margin:0 auto;height:48px;padding:0 26px;border:2px solid var(--ink);border-radius:14px 10px 13px 9px;background:var(--shark);color:#06222a;font:400 24px "Gochi Hand",cursive;cursor:pointer}
 .again.show{display:block}
@@ -112,7 +114,7 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
  <header><h1>Step Game</h1><div class="score" id="score">Saved 0 · Lost 0</div></header>
  <div class="top"><div class="lvl" id="lvl"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="tbtn" id="snd" aria-pressed="true">🔊 Sound on</button><button class="tbtn" id="tbtn">✏️ Teacher word</button></div></div>
  <div class="scene">
-  <svg id="svg" viewBox="-14 -30 428 500" aria-label="A stick man on a staircase above a sea with an enemy waiting">
+  <svg id="svg" viewBox="-14 -30 428 500" preserveAspectRatio="xMinYMid meet" aria-label="A stick man on a staircase above a sea with an enemy waiting">
    <defs>
     <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
    </defs>
@@ -120,7 +122,12 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
     <g id="sun" transform="translate(-120 30)"><circle r="26" stroke="#f9a825" stroke-width="3"/><path d="M0,-36 V-48 M0,36 V48 M-36,0 H-48 M36,0 H48 M25,25 L34,34 M-25,25 L-34,34 M25,-25 L34,-34 M-25,-25 L-34,-34" stroke="#f9a825" stroke-width="3"/><path d="M-9,-5 v1 M9,-5 v1 M-10,6 Q0,14 10,6" stroke="#f9a825" stroke-width="3"/></g>
     <g id="clouds"></g>
    </g>
-   <path filter="url(#rough)" d="M10,60 H60 V105 H110 V150 H160 V195 H210 V240 H260 V285 H310 V328" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+   <g id="cliff">
+    <path d="M-900,60 H60 V105 H110 V150 H160 V195 H210 V240 H260 V285 H310 V331 H-900 Z" fill="var(--soft)"/>
+    <path filter="url(#rough)" d="M-4,112 l16,-10 M30,150 l18,-12 M-6,210 l18,-12 M40,250 l18,-12 M72,182 l14,-9 M140,206 l14,-9 M120,256 l16,-10 M10,302 l18,-12 M90,304 l16,-10 M180,304 l14,-9 M230,318 l14,-9" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".22"/>
+    <path d="M2,60 l-3,-7 m3,7 l4,-8 m-4,8 l7,-5 M-12,60 l-2,-6 m2,6 l3,-7" stroke="#7cb342" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+   </g>
+   <path filter="url(#rough)" d="M-900,60 H60 V105 H110 V150 H160 V195 H210 V240 H260 V285 H310 V334" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
    <g id="wrongs" font-family="Gochi Hand, cursive" font-size="30" fill="var(--man)"></g>
    <text id="sfx" x="250" y="190" font-family="Gochi Hand, cursive" font-size="24" fill="var(--wrong)" opacity="0" text-anchor="middle">♪ dun-dun… dun-dun… ♪</text>
    <g id="enemy" filter="url(#rough)"></g>
@@ -183,10 +190,19 @@ const E={i:0,x:360,y:0,rage:0,open:.15};
 let pending=null;
 const isL=c=>c>="A"&&c<="Z";
 const tread=i=>({x:35+50*i,y:60+45*i});
+// enemy waits on the right, in the open water, and creeps closer with each wrong guess
+const home=()=>Math.round(Math.max(360,Math.min(VB.x+VB.w-120,620)));
+const offRight=()=>VB.x+VB.w+160;
+let bag=[];
+function nextEnemy(){
+ if(!bag.length){bag=[...ENEMIES.keys()];for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]];}
+  if(bag.length>1&&bag[bag.length-1]===E.i)[bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]];}
+ return bag.pop();
+}
 
 // sea
-{let d="M-460,330";for(let x=-460;x<960;x+=50)d+=` Q${x+12.5},322 ${x+25},330 Q${x+37.5},338 ${x+50},330`;
- $("seaLine").setAttribute("d",d);$("seaFill").setAttribute("d",d+" L960,480 L-460,480 Z");}
+{let d="M-460,330";for(let x=-460;x<1560;x+=50)d+=` Q${x+12.5},322 ${x+25},330 Q${x+37.5},338 ${x+50},330`;
+ $("seaLine").setAttribute("d",d);$("seaFill").setAttribute("d",d+" L1560,480 L-460,480 Z");}
 
 const ease=p=>p<.5?2*p*p:1-(-2*p+2)**2/2;
 const tween=(ms,f,e=ease)=>new Promise(res=>{const s=performance.now();
@@ -201,26 +217,26 @@ const eyes=(x1,x2,y,c,R=2.4)=>`<circle cx="${x1}" cy="${y}" r="${R}" fill="${c}"
 const brows=(x1,x2,y,r,c)=>L(`M${x1-7},${y-2-3*r} L${x1+4},${y+2} M${x2+7},${y-2-3*r} L${x2-4},${y+2}`,c);
 const vein=(x,y,r,c)=>r>.35?L(`M${x},${y} l7,-2 M${x-1},${y+4} l7,-2 M${x+1},${y-3} l-2,9 M${x+5},${y-4} l-2,9`,c,2):"";
 const ENEMIES=[
- {name:"Hungry shark",intro:"a hungry shark",draw:(r,o,t)=>{const j=4+o*36,bob=Math.sin(t*2.6)*3,c="var(--shark)";
+ {name:"Hungry shark",snd:()=>{tone(70,.6,"sawtooth",.2,0,45,300);},intro:"a hungry shark",draw:(r,o,t)=>{const j=4+o*36,bob=Math.sin(t*2.6)*3,c="var(--shark)";
   return `<g transform="translate(40,${-12+bob})">
   <g transform="rotate(${-j*.5})">${F("M0,0 L-62,4 Q-50,30 -10,38 L70,42 L70,0 Z",c)}${L("M-58,4 L-53,-5 L-48,4 L-43,-5 L-38,4 L-33,-4 L-28,4 L-23,-4 L-18,3 L-12,-3 L-6,2",c)}</g>
   <g transform="rotate(${j})">${F("M0,0 L-75,-6 Q-72,-38 -32,-58 Q12,-72 70,-56 L70,0 Z",c)}${L("M-70,-5 L-64,4 L-58,-4 L-52,5 L-46,-3 L-40,5 L-34,-2 L-28,5 L-22,-1 L-16,4 L-10,0",c)}
    ${L(`M-40,${-47-r*4} L-20,-41`,c)}<circle cx="-28" cy="-34" r="3.2" fill="${c}"/>${L("M20,-50 Q26,-30 20,-12 M30,-50 Q36,-30 30,-12",c,2)}</g></g>`}},
- {name:"Angry octopus",intro:"an ANGRY OCTOPUS",draw:(r,o,t)=>{const bob=Math.sin(t*2)*4,c="#8e24aa";let ten="";
+ {name:"Angry octopus",snd:()=>{for(let k=0;k<5;k++)tone(300+k*90,.08,"sine",.15,.1+k*.09,700+k*90);},intro:"an ANGRY OCTOPUS",draw:(r,o,t)=>{const bob=Math.sin(t*2)*4,c="#8e24aa";let ten="";
   for(let k=0;k<6;k++){const bx=-24+9.6*k,amp=8+r*14,s=Math.sin(t*(3+r*4)+k*1.3)*amp,sp=(k-2.5);
    const tx=bx+sp*22+s,ty=-4-(6+r*30)*(k%2?1:.5);
    ten+=L(`M${bx},-20 Q${bx+sp*8-s},${(ty-20)/2+6} ${tx},${ty} q${sp*2},-7 ${-sp*1.5},-9`,c);}
   return `<g transform="translate(0,${bob})">${ten}${F("M-26,-20 Q-32,-84 0,-84 Q32,-84 26,-20 Q0,-14 -26,-20 Z",c)}
    ${eyes(-9,9,-50,c)}${brows(-9,9,-58,r,c)}${vein(16,-74,r,c)}
    ${o>.5?`<ellipse cx="0" cy="-33" rx="5" ry="${2+o*4}" fill="none" stroke="${c}" stroke-width="3"/>`:L("M-7,-31 Q0,-37 7,-31",c)}</g>`}},
- {name:"Angry bánh mì",intro:"an ANGRY BÁNH MÌ",draw:(r,o,t)=>{const a=4+o*30,bob=Math.sin(t*2.4)*5,rock=Math.sin(t*1.7)*3,c="#b26a1f",g="#43a047";
+ {name:"Angry bánh mì",snd:()=>{noise(.08,.5,"highpass",2000,4000,.05);noise(.08,.5,"highpass",2000,4000,.2);noise(.1,.5,"highpass",2000,4000,.35);},intro:"an ANGRY BÁNH MÌ",draw:(r,o,t)=>{const a=4+o*30,bob=Math.sin(t*2.4)*5,rock=Math.sin(t*1.7)*3,c="#b26a1f",g="#43a047";
   let z="M-56,-30";for(let x=-56;x<58;x+=8)z+=` L${x+4},${-34-(x/8%2?0:5)} L${x+8},-30`;
   return `<g transform="translate(10,${-6+bob}) rotate(${rock}) scale(.88)">
    ${F("M-62,-26 Q-58,-6 0,-4 Q58,-6 64,-28 Z",c)}${L(z,g,2.5)}${L("M-38,-33 h28 M6,-34 h26",c,2.5)}
    <g transform="rotate(${a} 64 -28)">${F("M-62,-26 Q-62,-62 0,-64 Q60,-62 64,-28 Z",c)}
     ${L("M-8,-56 l12,-7 M14,-56 l12,-7 M36,-52 l12,-7",c,2.5)}
     ${eyes(-42,-24,-42,c)}${brows(-42,-24,-50,r,c)}${vein(-4,-48,r,c)}</g></g>`}},
- {name:"Furious bánh giò",intro:"a FURIOUS BÁNH GIÒ",draw:(r,o,t)=>{const hop=-Math.abs(Math.sin(t*(3+r*4)))*(4+r*12),f=Math.sin(t*(6+r*6))*8,c="#2e7d32";
+ {name:"Furious bánh giò",snd:()=>{tone(170,.18,"sine",.28,.05,430);tone(430,.35,"sine",.22,.22,210);},intro:"a FURIOUS BÁNH GIÒ",draw:(r,o,t)=>{const hop=-Math.abs(Math.sin(t*(3+r*4)))*(4+r*12),f=Math.sin(t*(6+r*6))*8,c="#2e7d32";
   return `<g transform="translate(0,${hop})">
    ${L(`M-22,-40 L-40,${-56+f} M22,-40 L40,${-56-f} M-12,-6 L-16,6 M12,-6 L16,6`,c)}
    <circle cx="-41" cy="${-58+f}" r="4.5" fill="var(--bg)" stroke="${c}" stroke-width="3"/><circle cx="41" cy="${-58-f}" r="4.5" fill="var(--bg)" stroke="${c}" stroke-width="3"/>
@@ -229,7 +245,7 @@ const ENEMIES=[
    ${L("M0,-88 q-10,-10 -4,-14 q6,0 4,14 q8,-12 12,-8 q2,6 -12,8",c,2.5)}
    ${eyes(-9,9,-38,c)}${brows(-9,9,-45,r,c)}${vein(14,-66,r,c)}
    ${L(`M-10,-22 L-5,${-26-o*4} L0,-22 L5,${-26-o*4} L10,-22`,c,2.5)}</g>`}},
- {name:"Grandma on a surfboard",intro:"GRANDMA ON A SURFBOARD (with a slipper!)",draw:(r,o,t)=>{
+ {name:"Grandma on a surfboard",snd:()=>{tone(650,.14,"square",.1,.05,1150,2500);tone(700,.2,"square",.1,.25,1250,2500);},intro:"GRANDMA ON A SURFBOARD (with a slipper!)",draw:(r,o,t)=>{
   const c="#d81b60",tilt=Math.sin(t*2)*5,ang=(-70+Math.sin(t*(5+r*9))*30)*Math.PI/180,hx=(9+22*Math.cos(ang)).toFixed(1),hy=(-52+22*Math.sin(ang)).toFixed(1);
   return `<g transform="translate(14,${Math.sin(t*2.3)*3}) rotate(${tilt}) scale(1.35)">
    <ellipse cx="0" cy="-2" rx="56" ry="6" fill="var(--bg)" stroke="${c}" stroke-width="2.4"/>${L("M-44,-2 H44",c,1.4)}
@@ -244,38 +260,101 @@ const ENEMIES=[
    <ellipse cx="0" cy="-60" rx="3" ry="${1+o*2.5}" fill="none" stroke="${c}" stroke-width="1.8"/>
    ${r>.5?`<text x="-38" y="-80" font-family="Gochi Hand, cursive" font-size="${16+r*6}" fill="${c}" transform="rotate(-8 -38 -80)">Ê!!</text>
    ${L(`M14,${-86-(t*16%10)} q3,-3 0,-6 q-3,-3 0,-6 M-14,${-88-((t*16+5)%10)} q3,-3 0,-6 q-3,-3 0,-6`,c,1.6)}`:""}</g>`}},
- {name:"Stinky durian",intro:"a STINKY DURIAN",draw:(r,o,t)=>{const c="#827717",rock=Math.sin(t*(2+r*4))*(4+r*8);let d="";
+ {name:"Stinky durian",snd:()=>{tone(220,.5,"sawtooth",.1,.05,80,320);tone(160,.4,"sawtooth",.08,.4,70,300);},intro:"a STINKY DURIAN",draw:(r,o,t)=>{const c="#827717",rock=Math.sin(t*(2+r*4))*(4+r*8);let d="";
   for(let k=0;k<26;k++){const a=k/26*Math.PI*2,R=k%2?34:43;d+=(k?"L":"M")+(Math.cos(a)*R).toFixed(1)+","+(-40+Math.sin(a)*R*.92).toFixed(1);}
   let stink="";for(const x of [-18,0,18]){const y=-90-((t*18+x)%14+14)%14;stink+=L(`M${x},${y} q5,-4 0,-8 q-5,-4 0,-8`,c,2);}
   return `<g transform="rotate(${rock} 0 -10)">${stink}${F(d+"Z",c,2.6)}
    ${eyes(-11,11,-46,c)}${brows(-11,11,-54,r,c)}${vein(18,-66,r,c)}
    ${o>.5?`<ellipse cx="0" cy="-28" rx="7" ry="${2+o*4}" fill="none" stroke="${c}" stroke-width="3"/>`:L("M-9,-26 Q0,-33 9,-26",c)}</g>`}},
- {name:"Angry bowl of phở",intro:"an ANGRY BOWL OF PHỞ",draw:(r,o,t)=>{const c="#e65100",bob=Math.sin(t*2.2)*4;let nd="";
-  for(let k=0;k<3;k++){const bx=-22+k*14,s=Math.sin(t*(4+r*6)+k*2)*(8+r*14);nd+=L(`M${bx},-30 Q${bx-14+s},-52 ${bx+s*.6},-${62+r*20} q${6-k*4},-6 ${-4+k*3},-10`,c,2.4);}
-  let st="";for(const x of [-30,30]){const y=-62-((t*16+x)%12+12)%12;st+=L(`M${x},${y} q5,-4 0,-8 q-5,-4 0,-8`,c,1.8);}
-  return `<g transform="translate(0,${bob})">${st}${nd}${L(`M8,-30 L${40+Math.sin(t*3)*3},-98 M16,-30 L${50+Math.sin(t*3)*3},-94`,c,2.4)}
-   ${F("M-50,-30 Q-46,10 0,10 Q46,10 50,-30 Z",c)}${L("M-56,-30 H56",c)}${L("M-16,10 v6 h32 v-6",c,2.4)}
-   ${eyes(-14,14,-12,c)}${brows(-14,14,-20,r,c)}${vein(28,-20,r,c)}
-   ${o>.5?`<ellipse cx="0" cy="0" rx="6" ry="${1.5+o*3}" fill="none" stroke="${c}" stroke-width="2.6"/>`:L("M-7,2 Q0,-3 7,2",c)}</g>`}},
- {name:"Angry motorbike",intro:"an ANGRY MOTORBIKE (BÍP BÍP!)",draw:(r,o,t)=>{const c="#1565c0",b=Math.abs(Math.sin(t*(5+r*5)))*-(2+r*4),sp=t*(4+r*6);
-  const wheel=(x)=>`<circle cx="${x}" cy="-12" r="12" fill="var(--bg)" stroke="${c}" stroke-width="3"/>`+L(`M${x+Math.cos(sp)*10},${-12+Math.sin(sp)*10} L${x-Math.cos(sp)*10},${-12-Math.sin(sp)*10} M${x+Math.sin(sp)*10},${-12-Math.cos(sp)*10} L${x-Math.sin(sp)*10},${-12+Math.cos(sp)*10}`,c,1.8);
-  const wob=Math.sin(t*3)*(2+r*4);
-  return `<g transform="translate(6,${b})">${wheel(-30)}${wheel(32)}
-   ${L(`M${-60-(t*30%16)},-22 q-4,-4 0,-8 M${-70-((t*30+8)%16)},-18 q-4,-4 0,-8`,c,1.8)}
-   <g transform="rotate(${wob} -40 -40)">${F("M-54,-40 h26 v-14 h-26 Z",c,2.4)}${F("M-50,-54 h20 v-14 h-20 Z",c,2.4)}${F("M-46,-68 h14 v-12 h-14 Z",c,2.4)}</g>
-   ${F("M-46,-24 Q-46,-40 -20,-40 L14,-40 Q22,-24 40,-24 L44,-14 L-46,-14 Z",c)}${L("M-30,-44 h30 M20,-40 L32,-66 M24,-68 h16 M38,-68 l4,-8",c)}
-   <circle cx="41" cy="-50" r="7" fill="var(--bg)" stroke="${c}" stroke-width="3"/><circle cx="40" cy="-50" r="2.5" fill="${c}"/>${L(`M32,${-60-r*3} L46,-57`,c)}
-   ${eyes(-14,2,-30,c)}${brows(-14,2,-36,r,c)}
-   ${r>.4?`<text x="-20" y="-96" font-family="Gochi Hand, cursive" font-size="${16+r*6}" fill="${c}" transform="rotate(-6 -20 -96)">BÍP BÍP!</text>`:""}</g>`}},
- {name:"Giant duck in a nón lá",intro:"a GIANT DUCK IN A NÓN LÁ",draw:(r,o,t)=>{const c="#f9a825",h="#8d6e63",bob=Math.sin(t*1.8)*3,beak=o*10;
+ {name:"Giant duck in a nón lá",snd:()=>{tone(620,.13,"square",.12,.05,380,1400);tone(620,.16,"square",.12,.25,360,1400);},intro:"a GIANT DUCK IN A NÓN LÁ",draw:(r,o,t)=>{const c="#f9a825",h="#8d6e63",bob=Math.sin(t*1.8)*3,beak=o*10;
   return `<g transform="translate(14,${bob}) scale(1.3)">
    ${F("M-30,-8 Q-40,-36 -16,-34 Q10,-40 34,-30 L48,-42 L44,-18 Q38,0 0,0 Q-26,0 -30,-8 Z",c)}${L("M-4,-26 Q10,-14 26,-22",c,2.4)}
    <circle cx="-22" cy="-54" r="17" fill="var(--bg)" stroke="${c}" stroke-width="3"/>
    ${F(`M-37,-54 L-56,${-54-beak*.4} Q-50,-58 -37,-58 Z`,c,2.6)}${F(`M-37,-52 L-54,${-48+beak} L-37,-48 Z`,c,2.6)}
    <circle cx="-26" cy="-58" r="2.6" fill="${c}"/>${L(`M-33,${-66-r*3} L-20,-62`,c)}
    ${F("M-46,-66 L-20,-94 L6,-66 Q-20,-62 -46,-66 Z",h,2.4)}${L("M-33,-72 L-20,-90 M-7,-72 L-20,-90 M-40,-66 Q-40,-50 -36,-42",h,1.6)}
-   ${r>.5?`<text x="-72" y="-100" font-family="Gochi Hand, cursive" font-size="${13+r*5}" fill="${c}">CẠC CẠC!!</text>`:""}</g>`}}
-
+   ${r>.5?`<text x="-72" y="-100" font-family="Gochi Hand, cursive" font-size="${13+r*5}" fill="${c}">CẠC CẠC!!</text>`:""}</g>`}},
+ {name:"Grumpy crab",snd:()=>{for(let k=0;k<3;k++)noise(.05,.6,"highpass",2500,5000,.05+k*.13);},intro:"a GRUMPY CRAB",draw:(r,o,t)=>{
+  const c="#e53935",bob=Math.sin(t*2.4)*3,sn=(Math.sin(t*(5+r*9))+1)/2,gap=6+sn*(14+r*12),wv=Math.sin(t*(3+r*4))*(4+r*6);
+  const P="M0,0 C-11,-9 -8,-27 5,-30 C1,-19 4,-8 0,0 Z";
+  const claw=(x,y)=>`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><g transform="rotate(${-gap})">${F(P,c,2.6)}</g><g transform="scale(-1,1) rotate(${-gap})">${F(P,c,2.6)}</g></g>`;
+  let legs="";for(const s of [-1,1])for(let k=0;k<3;k++)legs+=L(`M${s*(20+k*7)},-16 L${s*(40+k*9)},${(-28+Math.sin(t*6+k+s)*3).toFixed(1)} L${s*(56+k*10)},2`,c,2.6);
+  return `<g transform="translate(0,${bob})">${legs}${L(`M-30,-34 Q-50,-36 -52,${-48+wv} M30,-34 Q50,-36 52,${-48-wv}`,c)}
+   ${F("M-40,-22 Q-40,-50 0,-50 Q40,-50 40,-22 Q40,-6 0,-6 Q-40,-6 -40,-22 Z",c)}${L("M-10,-48 L-13,-64 M10,-48 L13,-64",c,2.6)}
+   <circle cx="-13" cy="-69" r="6" fill="var(--bg)" stroke="${c}" stroke-width="2.6"/><circle cx="13" cy="-69" r="6" fill="var(--bg)" stroke="${c}" stroke-width="2.6"/>
+   ${eyes(-15,11,-68,c,2.4)}${brows(-13,13,-79,r,c)}${vein(22,-40,r,c)}
+   ${o>.5?`<ellipse cx="0" cy="-22" rx="6" ry="${1.5+o*4}" fill="none" stroke="${c}" stroke-width="2.6"/>`:L("M-8,-18 Q0,-25 8,-18",c,2.6)}
+   ${claw(-52,-48+wv)}${claw(52,-48-wv)}</g>`}},
+ {name:"Hungry hippo",snd:()=>{tone(120,.35,"sawtooth",.2,.05,70,400);tone(95,.45,"sawtooth",.18,.35,60,350);},intro:"a HUNGRY HIPPO",draw:(r,o,t)=>{
+  const c="#78909c",a=3+o*34+(r>.5?Math.abs(Math.sin(t*5))*6:0),bob=Math.sin(t*1.6)*3,wg=Math.sin(t*(4+r*6))*(3+r*5);
+  return `<g transform="translate(6,${bob}) scale(1.1)">${L(`M-62,${-6+wg} q-6,-4 -12,0 M62,${-6-wg} q6,-4 12,0`,c,2)}
+   ${F("M-54,2 Q-58,-26 -44,-28 L50,-28 Q60,-20 56,2 Z",c)}${o>.3?L("M-30,-31 Q0,-37 30,-31",c,2):""}
+   ${F("M-44,-28 l3,-10 l4,10 Z",c,2.4)}${F("M-26,-28 l3,-8 l4,8 Z",c,2.4)}
+   <g transform="rotate(${a} 54 -28)">${F("M-50,-28 Q-62,-56 -40,-66 Q-20,-72 4,-64 Q14,-80 34,-76 Q58,-70 56,-28 Z",c)}
+    <circle cx="-44" cy="-54" r="2.4" fill="${c}"/><circle cx="-34" cy="-58" r="2.4" fill="${c}"/>
+    ${F("M12,-71 l-4,-10 l9,4 Z",c,2.4)}${F("M46,-71 l2,-10 l6,8 Z",c,2.4)}
+    ${eyes(18,34,-66,c,2.6)}${brows(18,34,-73,r,c)}${L("M-40,-28 l3,8 l4,-8 M-22,-28 l3,7 l4,-7",c,2.4)}</g></g>`}},
+ {name:"Wobbly blob",snd:()=>{[320,220,300,190].forEach((f,i)=>tone(f,.12,"sine",.2,.05+i*.1,f*.7));},intro:"a WOBBLY ONE-EYED BLOB",draw:(r,o,t)=>{
+  const c="#ec407a";let d="",st="";
+  for(let k=0;k<=24;k++){const a=Math.PI*k/24,w=1+Math.sin(a*5+t*(3+r*5))*.05*(1+r),pt=(-Math.cos(a)*46*w).toFixed(1)+","+(-6-Math.sin(a)*66*w).toFixed(1);if(!k)st=pt;d+=(k?"L":"M")+pt;}
+  d+=` Q0,6 ${st} Z`;const px=-5+Math.sin(t*(1+r*6))*2*(1+r*2),py=Math.cos(t*1.3)*2;
+  return `<g transform="translate(0,${Math.sin(t*2)*3})">${F(d,c)}
+   <circle cx="0" cy="-46" r="15" fill="var(--bg)" stroke="${c}" stroke-width="3"/><circle cx="${px.toFixed(1)}" cy="${(-46+py).toFixed(1)}" r="${6-r*1.5}" fill="${c}"/>
+   ${L(`M-18,${-73-r*5} L0,${-68+r*2} L18,${-73-r*5}`,c)}
+   ${o>.5?`<ellipse cx="0" cy="-20" rx="10" ry="${2+o*5}" fill="none" stroke="${c}" stroke-width="3"/>`:L("M-14,-18 Q-7,-23 0,-18 Q7,-23 14,-18",c)}
+   ${L(`M-36,${(-32+(t*20%14)).toFixed(1)} v4 M35,${(-28+((t*20+7)%14)).toFixed(1)} v4`,c)}</g>`}},
+ {name:"Puffy pufferfish",snd:()=>{tone(180,.5,"sine",.2,.05,700);noise(.12,.4,"lowpass",1500,300,.55);},intro:"a PUFFY PUFFERFISH",draw:(r,o,t)=>{
+  const c="#fb8c00",R=26+r*14+Math.sin(t*3)*1.5,cy=-R-4+Math.sin(t*2.2)*3,tw=Math.sin(t*(6+r*6))*6,f=n=>n.toFixed(1);let sp="";
+  for(let k=0;k<18;k++){const a=k/18*Math.PI*2,l=5+r*7;sp+=`M${f(Math.cos(a)*R)},${f(cy+Math.sin(a)*R)} l${f(Math.cos(a)*l)},${f(Math.sin(a)*l)} `;}
+  return `${L(sp,c,2.4)}${F(`M${f(R-4)},${f(cy)} L${f(R+18)},${f(cy-12+tw)} L${f(R+18)},${f(cy+12+tw)} Z`,c,2.6)}
+   <circle cx="0" cy="${f(cy)}" r="${f(R)}" fill="var(--bg)" stroke="${c}" stroke-width="3"/>
+   ${F(`M${f(R*.1)},${f(cy+R*.25)} q10,${f(8+tw*.5)} 18,2 Z`,c,2.4)}
+   ${eyes(f(-R*.5),f(-R*.1),f(cy-R*.3),c,2.6)}${brows(-R*.5,-R*.1,cy-R*.3-8,r,c)}
+   <ellipse cx="${f(-R+5)}" cy="${f(cy+R*.15)}" rx="${3+o*2}" ry="${2+o*4}" fill="none" stroke="${c}" stroke-width="2.6"/>`}},
+ {name:"Silly sea serpent",snd:()=>{noise(.7,.35,"highpass",2500,5000,.05);tone(140,.4,"sawtooth",.1,.1,90,500);},intro:"a SILLY SEA SERPENT",draw:(r,o,t)=>{
+  const c="#00897b",sw=Math.sin(t*(1.5+r*2))*(4+r*6),ph=Math.sin(t*3)*4;
+  const tube=d=>`<path d="${d}" stroke="${c}" stroke-width="20" fill="none" stroke-linecap="round"/><path d="${d}" stroke="var(--bg)" stroke-width="14" fill="none" stroke-linecap="round"/>`;
+  return `${tube(`M18,6 Q34,${(-34+ph).toFixed(1)} 50,6`)}${tube(`M62,6 Q74,${(-26-ph).toFixed(1)} 86,6`)}${tube(`M-4,8 Q-2,-40 ${(-22+sw).toFixed(1)},-70`)}
+   <g transform="translate(${(-26+sw).toFixed(1)},-80) rotate(${sw.toFixed(1)})">
+    <g transform="rotate(${-o*28} 16 4)">${F("M16,4 L-30,4 Q-24,14 12,13 Z",c,2.6)}</g>
+    ${r>.4?L(`M-30,${3+o*8} l-10,1 l-5,-4 M-40,${4+o*8} l-5,4`,"#e53935",2):""}
+    ${F("M18,6 Q22,-18 -2,-18 Q-26,-16 -34,2 Q-10,8 18,6 Z",c,2.6)}${L("M-6,-17 l-2,-10 l6,6 l2,-10 l5,9 l4,-8 l1,12",c,2.4)}
+    <circle cx="2" cy="-7" r="2.8" fill="${c}"/>${L(`M-6,${-14-r*3} L7,-11`,c,2.4)}<circle cx="-28" cy="-4" r="1.4" fill="${c}"/></g>`}},
+ {name:"Moody walrus",snd:()=>{tone(160,.3,"sawtooth",.2,.05,240,500);tone(240,.5,"sawtooth",.18,.3,120,450);},intro:"a MOODY WALRUS",draw:(r,o,t)=>{
+  const c="#8d6e63",sway=Math.sin(t*1.4)*(3+r*4),f=Math.sin(t*(4+r*7))*(6+r*6);
+  return `<g transform="rotate(${sway.toFixed(1)})">${L(`M-44,-14 q-14,${(-4-f).toFixed(1)} -26,${(2+f*.3).toFixed(1)} M44,-14 q14,${(-4+f).toFixed(1)} 26,${(2-f*.3).toFixed(1)}`,c)}
+   ${F("M-48,4 Q-58,-62 0,-68 Q58,-62 48,4 Z",c)}${eyes(-16,16,-48,c,2.8)}${brows(-16,16,-56,r,c)}${vein(26,-58,r,c)}
+   ${o>.4?`<ellipse cx="0" cy="-10" rx="7" ry="${2+o*5}" fill="none" stroke="${c}" stroke-width="3"/>`:""}
+   ${F("M-14,-24 L-11,10 L-6,-22 Z M14,-24 L11,10 L6,-22 Z",c,2.6)}
+   <circle cx="-11" cy="-28" r="12" fill="var(--bg)" stroke="${c}" stroke-width="3"/><circle cx="11" cy="-28" r="12" fill="var(--bg)" stroke="${c}" stroke-width="3"/>
+   ${L("M-20,-25 l-16,-3 M-20,-21 l-16,2 M20,-25 l16,-3 M20,-21 l16,2",c,1.6)}${[-15,-9,-13,15,9,13].map((x,i)=>`<circle cx="${x}" cy="${i%3==2?-24:-30}" r="1.3" fill="${c}"/>`).join("")}
+   <ellipse cx="0" cy="-38" rx="5.5" ry="3.5" fill="${c}"/></g>`}},
+ {name:"Grumpy goose",snd:()=>{tone(330,.18,"square",.12,.05,280,1200);tone(320,.24,"square",.12,.3,260,1200);},intro:"a GRUMPY GOOSE (HONK!)",draw:(r,o,t)=>{
+  const c="#546e7a",b="#ef6c00",nk=Math.sin(t*(2+r*5))*(4+r*8),flap=r>.5?Math.abs(Math.sin(t*9))*30:Math.sin(t*2)*4,hx=+(-34+nk).toFixed(1),hy=-88;
+  const nd=`M-22,-26 Q-26,-56 ${hx+4},${hy+10}`;
+  return `<g transform="translate(10,${(Math.sin(t*2)*2).toFixed(1)})">
+   <path d="${nd}" stroke="${c}" stroke-width="18" fill="none" stroke-linecap="round"/><path d="${nd}" stroke="var(--bg)" stroke-width="12" fill="none" stroke-linecap="round"/>
+   ${F("M-40,-8 Q-48,-34 -20,-32 L28,-32 Q48,-34 58,-52 Q62,-20 46,-6 Q30,2 0,2 Q-32,2 -40,-8 Z",c)}
+   <g transform="rotate(${(-flap).toFixed(1)} 0 -26)">${F("M0,-26 Q20,-40 40,-30 Q24,-16 0,-20 Z",c,2.4)}</g>
+   <circle cx="${hx}" cy="${hy}" r="12" fill="var(--bg)" stroke="${c}" stroke-width="3"/>
+   ${F(`M${hx-10},${hy-2} L${hx-30},${hy+1-o*3} L${hx-10},${hy+4} Z`,b,2.4)}${F(`M${hx-10},${hy+4} L${hx-27},${hy+6+o*9} L${hx-9},${hy+8} Z`,b,2.4)}
+   <circle cx="${hx-3}" cy="${hy-3}" r="2.4" fill="${c}"/>${L(`M${hx-10},${hy-11-r*3} L${hx+3},${hy-7}`,c,2.4)}
+   ${r>.5?`<text x="${hx-56}" y="${hy-16}" font-family="Gochi Hand, cursive" font-size="${15+r*6}" fill="${b}" transform="rotate(-8 ${hx-56} ${hy-16})">HONK!</text>`:""}</g>`}},
+ {name:"Fuzzy monster",snd:()=>{noise(.5,.4,"lowpass",350,150,.05);tone(80,.5,"sawtooth",.15,.05,60,300);},intro:"a FUZZY MONSTER",draw:(r,o,t)=>{
+  const c="#7b1fa2",hop=-Math.abs(Math.sin(t*(2.5+r*3)))*(3+r*10);let d="";
+  for(let k=0;k<44;k++){const a=k/44*Math.PI*2,R=(k%2?34:43)+Math.sin(k*7.3+t*(6+r*10))*(1.5+r*2.5);d+=(k?"L":"M")+(Math.cos(a)*R).toFixed(1)+","+(-42+Math.sin(a)*R).toFixed(1);}
+  const px=(Math.cos(t*(2+r*4))*3).toFixed(1),py=(Math.sin(t*(2+r*4))*3).toFixed(1);
+  return `<g transform="translate(0,${hop.toFixed(1)})">${F("M-18,-72 Q-34,-96 -20,-104 Q-20,-88 -8,-78 Z M18,-72 Q34,-96 20,-104 Q20,-88 8,-78 Z",c,2.6)}${F(d+"Z",c,2.6)}
+   <circle cx="-13" cy="-50" r="9" fill="var(--bg)" stroke="${c}" stroke-width="2.6"/><circle cx="13" cy="-50" r="9" fill="var(--bg)" stroke="${c}" stroke-width="2.6"/>
+   <circle cx="${-13+ +px}" cy="${-50+ +py}" r="3.4" fill="${c}"/><circle cx="${13- +px}" cy="${-50+ +py}" r="3.4" fill="${c}"/>${brows(-13,13,-62,r,c)}
+   ${o>.5?`<path d="M-12,-30 Q0,${-30+o*14} 12,-30 Z" fill="var(--bg)" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>${L("M-8,-30 l2,5 l2,-5 M4,-30 l2,5 l2,-5",c,2)}`:L("M-12,-28 H12 M-8,-28 l2,5 l2,-5 M4,-28 l2,5 l2,-5",c,2.4)}</g>`}},
+ {name:"Hungry frog",snd:()=>{tone(170,.12,"sawtooth",.18,.05,120,600);tone(200,.18,"sawtooth",.18,.22,130,600);},intro:"a HUNGRY FROG",draw:(r,o,t)=>{
+  const c="#7cb342",z=Math.max(0,Math.sin(t*(1.4+r*2.2))),tg=z**6*(50+r*70),hop=-(Math.abs(Math.sin(t*1.2))**8)*(6+r*10),thr=4+Math.sin(t*5)*2*(1+r);
+  return `<g transform="translate(0,${hop.toFixed(1)})">
+   ${tg>2?L(`M-26,-24 Q${(-26-tg/2).toFixed(1)},${(-34-tg*.08).toFixed(1)} ${(-26-tg).toFixed(1)},-30`,"#e57373",4)+`<circle cx="${(-26-tg).toFixed(1)}" cy="-30" r="5" fill="#e57373"/>`:""}
+   ${F("M-48,0 Q-54,-38 -30,-48 Q0,-56 30,-48 Q54,-38 48,0 Z",c)}<ellipse cx="0" cy="-12" rx="18" ry="${thr.toFixed(1)}" fill="var(--bg)" stroke="${c}" stroke-width="2.4"/>
+   <circle cx="-22" cy="-52" r="13" fill="var(--bg)" stroke="${c}" stroke-width="3"/><circle cx="22" cy="-52" r="13" fill="var(--bg)" stroke="${c}" stroke-width="3"/>
+   ${eyes(-25,19,-51,c,4)}${brows(-22,22,-67,r,c)}${L(`M-34,-26 Q0,${-18+o*8} 34,-26`,c)}</g>`}}
 ];
 // particles: bubbles, drops, fish
 const P=[];let last=0;
@@ -296,7 +375,8 @@ function drawFx(dt){
 }
 function loop(ts){
  const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
- E.t=ts/1000;enemyG.setAttribute("transform",`translate(${E.x.toFixed(1)} ${(SEA+E.y).toFixed(1)})`);
+ E.t=ts/1000;const dx=Math.sin(E.t*.9)*Math.min(28,Math.max(0,(E.x-340)*.12));
+ enemyG.setAttribute("transform",`translate(${(E.x+dx).toFixed(1)} ${(SEA+E.y).toFixed(1)})`);
  enemyG.innerHTML=ENEMIES[E.i].draw(E.rage,E.open,E.t);drawFx(dt);drawClouds(dt);
  if(cardOn)$("tsvg").innerHTML=`<g filter="url(#rough)">${ENEMIES[E.i].draw(1,.4+.4*Math.abs(Math.sin(E.t*3)),E.t)}</g>`;requestAnimationFrame(loop);
 }
@@ -340,17 +420,7 @@ const SFX={
  boing(){tone(170,.18,"sine",.28,0,430);tone(430,.35,"sine",.22,.17,210);},
  dunDun(){[0,.6,1.1,1.45,1.72,1.92,2.08,2.22].forEach((w,i)=>tone(i%2?87.3:82.4,.32,"sawtooth",.32,w,null,420));},
  stinger(){[110,116.5,155.6].forEach(f=>tone(f,.8,"sawtooth",.13,0,null,700));},
- enemy(i){
-  if(i===0)tone(70,.6,"sawtooth",.2,0,45,300);
-  if(i===1)for(let k=0;k<5;k++)tone(300+k*90,.08,"sine",.15,.1+k*.09,700+k*90);
-  if(i===2){noise(.08,.5,"highpass",2000,4000,.05);noise(.08,.5,"highpass",2000,4000,.2);noise(.1,.5,"highpass",2000,4000,.35);}
-  if(i===3){tone(170,.18,"sine",.28,.05,430);tone(430,.35,"sine",.22,.22,210);}
-  if(i===4){tone(650,.14,"square",.1,.05,1150,2500);tone(700,.2,"square",.1,.25,1250,2500);}
-  if(i===5){tone(220,.5,"sawtooth",.1,.05,80,320);tone(160,.4,"sawtooth",.08,.4,70,300);}
-  if(i===6){noise(.5,.35,"bandpass",400,2400,.05);noise(.3,.3,"bandpass",500,2600,.6);}
-  if(i===7){tone(440,.16,"square",.1,.05,null,1800);tone(554,.16,"square",.1,.05,null,1800);tone(440,.22,"square",.1,.28,null,1800);tone(554,.22,"square",.1,.28,null,1800);}
-  if(i===8){tone(620,.13,"square",.12,.05,380,1400);tone(620,.16,"square",.12,.25,360,1400);}
- }
+ enemy(i){const f=ENEMIES[i].snd;if(f)f();}
 };
 function setMute(m){muted=m;$("snd").textContent=m?"🔇 Sound off":"🔊 Sound on";$("snd").setAttribute("aria-pressed",String(!m));try{localStorage.setItem("stepMuted",m?"1":"0")}catch(e){}}
 document.addEventListener("pointerdown",unlock,true);document.addEventListener("keydown",unlock,true);
@@ -409,18 +479,19 @@ function buildKb(){
 }
 function showLevel(){$("lvl").textContent=`Level ${lvl+1} · ${ENEMIES[E.i].name}`;}
 function button(label){const b=$("again");b.textContent=label;b.classList.toggle("show",!!label);}
+function clearBoard(){wrong=[];guessed=new Set();drawWrongs();$("word").innerHTML="";$("cat").textContent="";buildKb();$("kb").classList.add("rest");}
 function newWord(custom){
  custom=custom||pending;pending=null;
  if(custom){word=custom.word;cat="";}
  else{const cats=Object.keys(WORDS);cat=cats[Math.random()*cats.length|0];
  const list=WORDS[cat];let w;do{w=list[Math.random()*list.length|0]}while(w===word&&list.length>1);word=w;}
  guessed=new Set();wrong=[];over=false;won=false;
- drawWrongs();drawWord();buildKb();button("");showLevel();
+ drawWrongs();drawWord();buildKb();$("kb").classList.remove("rest");button("");showLevel();
  $("cat").textContent=custom?(custom.hint?"Hint: "+custom.hint:"Teacher's word"):"Category: "+cat;
 }
 function resetScene(){
  Object.assign(pos,tread(0),{r:0});man.style.opacity=1;drawMan();mood(0);
- Object.assign(E,{x:360,y:0,rage:0,open:.15});$("splash").setAttribute("opacity",0);
+ Object.assign(E,{x:home(),y:0,rage:0,open:.15});$("splash").setAttribute("opacity",0);
 }
 function startOver(){resetScene();newWord();$("msg").textContent=`Watch out for ${ENEMIES[E.i].intro}!`;busy=false;}
 
@@ -428,7 +499,7 @@ function startOver(){resetScene();newWord();$("msg").textContent=`Watch out for 
 async function stepDown(level){
  const a={...pos},b=tread(level),e0={...E};
  await tween(650,p=>{pos.x=lerp(a.x,b.x,p);pos.y=lerp(a.y,b.y,p)-14*Math.sin(Math.PI*p);drawMan();
-  E.x=lerp(e0.x,360-level*6,p);E.rage=lerp(e0.rage,level/5,p);E.open=lerp(e0.open,.15+level*.14,p);});
+  E.x=lerp(e0.x,lerp(home(),330,level/5),p);E.rage=lerp(e0.rage,level/5,p);E.open=lerp(e0.open,.15+level*.14,p);});
  SFX.step();
 }
 function splashAt(x){const sp=$("splash");SFX.splash();
@@ -438,13 +509,13 @@ async function fall(){
  arms("fall");SFX.whistleDown();const a={...pos};
  await tween(300,p=>{pos.x=a.x+25*p;pos.y=a.y-10*Math.sin(Math.PI*p);drawMan();});
  E.open=1;E.rage=1;const b={...pos},e0=E.x;
- await tween(500,p=>{pos.x=b.x+15*p;pos.y=b.y+75*p*p;pos.r=50*p;drawMan();E.x=e0-25*p;},p=>p);
+ await tween(500,p=>{pos.x=b.x+15*p;pos.y=b.y+75*p*p;pos.r=50*p;drawMan();E.x=lerp(e0,305,p);},p=>p);
  man.style.opacity=0;SFX.chomp();const s=splashAt(pos.x);
  await tween(220,p=>{E.open=1-p;});await s;
 }
 async function celebrate(){
 SFX.fanfare(); face.innerHTML=WIN;arms("up");$("manInner").setAttribute("class","");
- const e0={...E};tween(900,p=>{E.y=e0.y+230*p;E.open=e0.open*(1-p);});
+ const e0={...E},xo=offRight();tween(1100,p=>{E.x=lerp(e0.x,xo,p*p);E.y=e0.y+30*p;E.open=e0.open*(1-p);E.rage=e0.rage*(1-p);});
  const y0=pos.y;for(let i=0;i<3;i++){SFX.hop();await tween(380,p=>{pos.y=y0-18*Math.sin(Math.PI*p);drawMan();});}
 }
 function bubbles(n=1){if(Math.random()<.35)SFX.bubble();const h=headPos();for(let i=0;i<n;i++)spawn({kind:"bubble",x:h.x+(Math.random()-.5)*6,y:h.y,vy:-30-Math.random()*25,r:(2+Math.random()*3).toFixed(1),life:2,max:2});}
@@ -459,26 +530,27 @@ function swimTo(tx,ms,bub=true){
 }
 const bobble=ms=>tween(ms,()=>{pos.y=SEA+12+Math.sin(performance.now()/180)*3;drawMan();},p=>p);
 async function swimFun(fromStairs){
+ const k=fromStairs?.9:1;
  face.innerHTML=WIN;$("manInner").setAttribute("class","");
  if(fromStairs){
   $("msg").textContent="Cannonball! 💦";arms("hug");
   const a={...pos},tx=Math.max(110,Math.min(a.x+70,210));SFX.whistleUp();
-  await tween(1100,p=>{pos.x=lerp(a.x,tx,p);pos.y=lerp(a.y,SEA+10,p*p)-80*Math.sin(Math.PI*p);pos.r=360*p;drawMan();},p=>p);
+  await tween(1100*k,p=>{pos.x=lerp(a.x,tx,p);pos.y=lerp(a.y,SEA+10,p*p)-80*Math.sin(Math.PI*p);pos.r=360*p;drawMan();},p=>p);
   pos.r=0;bigSplash(tx,22,1.2);splashAt(tx);SFX.splash(1.6);
-  await tween(500,p=>{pos.y=lerp(SEA+10,SEA+60,p);pos.r=40*p;drawMan();if(Math.random()<.3)bubbles(2);});
-  await tween(500,p=>{pos.y=lerp(SEA+60,SEA+12,p);pos.r=lerp(40,90,p);drawMan();});
+  await tween(500*k,p=>{pos.y=lerp(SEA+10,SEA+60,p);pos.r=40*p;drawMan();if(Math.random()<.3)bubbles(2);});
+  await tween(500*k,p=>{pos.y=lerp(SEA+60,SEA+12,p);pos.r=lerp(40,90,p);drawMan();});
  }
  $("msg").textContent="Wheee! Look, fish! 🐟";fishSchool();
- await swimTo(240,1700);await swimTo(70,2300);
+ await swimTo(240,1700*k);await swimTo(70,2300*k);
  $("msg").textContent="Ahhh… so relaxing.";arms("float");
- await tween(500,p=>{pos.r=lerp(-90,90,p);pos.y=lerp(SEA+12,SEA+3,p);drawMan();});
- let nf=0;await tween(2600,p=>{const now=performance.now();pos.x=lerp(70,140,p);pos.y=SEA+3+Math.sin(now/300)*2;drawMan();
+ await tween(500*k,p=>{pos.r=lerp(-90,90,p);pos.y=lerp(SEA+12,SEA+3,p);drawMan();});
+ let nf=0;await tween(2600*k,p=>{const now=performance.now();pos.x=lerp(70,140,p);pos.y=SEA+3+Math.sin(now/300)*2;drawMan();
   if(now>nf&&p>.15&&p<.8){const h=headPos();spawn({kind:"drop",x:h.x+(Math.random()-.5)*3,y:h.y-8,vx:(Math.random()-.5)*20,vy:-150-Math.random()*30,g:380,r:2.2,life:1.4,max:1.4});if(Math.random()<.25)SFX.spray();nf=now+50;}},p=>p);
  $("msg").textContent="Handstand! 🤸";arms("up");SFX.boing();
- await tween(600,p=>{pos.r=lerp(90,180,p);pos.y=lerp(SEA+3,SEA-14,p);pos.x=lerp(140,160,p);drawMan();if(Math.random()<.2)bubbles();});
- await tween(1800,p=>{pos.r=180+Math.sin(p*Math.PI*6)*12;drawMan();if(Math.random()<.12)bubbles();},p=>p);
+ await tween(600*k,p=>{pos.r=lerp(90,180,p);pos.y=lerp(SEA+3,SEA-14,p);pos.x=lerp(140,160,p);drawMan();if(Math.random()<.2)bubbles();});
+ await tween(1800*k,p=>{pos.r=180+Math.sin(p*Math.PI*6)*12;drawMan();if(Math.random()<.12)bubbles();},p=>p);
  bigSplash(pos.x,8,.6);SFX.splash(.7);
- await tween(500,p=>{pos.r=lerp(180,90,p);pos.y=lerp(SEA-14,SEA+12,p);drawMan();});
+ await tween(500*k,p=>{pos.r=lerp(180,90,p);pos.y=lerp(SEA-14,SEA+12,p);drawMan();});
 }
 // title card for a new enemy
 let cardOn=false,cardDone=null;
@@ -488,13 +560,13 @@ function titleCard(ms){
  return new Promise(res=>{const end=()=>{if(!cardOn)return;cardOn=false;c.classList.remove("show");res();};cardDone=end;setTimeout(end,ms);});
 }
 async function enemyArrives(advance){
- faceOnly(3);arms("down");$("msg").textContent="Uh oh… what's that sound?";
+ faceOnly(3);arms("down");$("msg").textContent="Uh oh… what's that sound?";$("sfx").setAttribute("x",Math.max(250,home()-20));
  SFX.dunDun();const sfx=$("sfx");await tween(500,p=>sfx.setAttribute("opacity",p));
  await bobble(1400);
- if(advance)lvl++;E.i=lvl%ENEMIES.length;Object.assign(E,{x:360,y:140,rage:.8,open:.7});showLevel();
+ if(advance)lvl++;E.i=nextEnemy();const x0=offRight(),hx=home();Object.assign(E,{x:x0,y:0,rage:.8,open:.7});showLevel();
  SFX.stinger();SFX.enemy(E.i);faceOnly(4);
  tween(500,p=>sfx.setAttribute("opacity",1-p));
- await tween(1000,p=>{E.y=140*(1-p);pos.y=SEA+12+Math.sin(performance.now()/180)*3;drawMan();});
+ await tween(1200,p=>{E.x=lerp(x0,hx,p);pos.y=SEA+12+Math.sin(performance.now()/180)*3;drawMan();});
  $("msg").textContent="";
  await titleCard(3200);
  $("msg").textContent=`AAAH! It's ${ENEMIES[E.i].intro}!`;
@@ -506,7 +578,7 @@ async function enemyArrives(advance){
  await tween(700,p=>{E.rage=.8*(1-p);E.open=lerp(.7,.15,p);});
  newWord();$("msg").textContent=`Phew! Save him from ${ENEMIES[E.i].intro}!`;busy=false;
 }
-async function swim(){busy=true;button("");await swimFun(true);await enemyArrives(true);}
+async function swim(){busy=true;button("");clearBoard();await swimFun(true);await enemyArrives(true);}
 async function intro(){
  busy=true;$("start").classList.remove("show");unlock();
  splashAt(pos.x+30);await swimFun(false);await enemyArrives(false);
@@ -566,9 +638,9 @@ $("tform").addEventListener("submit",e=>{e.preventDefault();
 const VB={x:-14,w:428};
 const sceneEl=document.querySelector(".scene"),svgEl=$("svg");
 function fitView(){const r=sceneEl.getBoundingClientRect();if(!r.height)return;
- const w=Math.max(428,Math.min(820,500*r.width/r.height));VB.w=w;VB.x=200-w/2;
+ const w=Math.max(428,Math.min(1000,500*r.width/r.height));VB.w=w;VB.x=-14;
  svgEl.setAttribute("viewBox",`${VB.x.toFixed(1)} -30 ${w.toFixed(1)} 500`);
- $("sun").setAttribute("transform",`translate(${(VB.x+60).toFixed(1)} 34)`);$("sun").style.display=w<560?"none":"";}
+ $("sun").setAttribute("transform",`translate(${(VB.x+w-60).toFixed(1)} 34)`);$("sun").style.display=w<560?"none":"";}
 new ResizeObserver(fitView).observe(sceneEl);
 const CLOUD="M0,0 q-14,0 -14,-11 q0,-13 15,-11 q5,-15 22,-11 q15,-8 24,6 q13,0 11,15 Z";
 const clouds=[{x:40,y:18,s:1,v:6},{x:300,y:8,s:.8,v:9},{x:600,y:30,s:1.2,v:5}];
@@ -582,7 +654,7 @@ desk.addEventListener("change",placeHud);placeHud();
 $("title").addEventListener("click",()=>cardDone&&cardDone());
 $("start").addEventListener("click",intro);
 // opening scene: swimming, no enemy yet
-buildKb();busy=true;showLevel();Object.assign(E,{x:360,y:240,rage:0,open:.15});
+buildKb();$("kb").classList.add("rest");busy=true;$("lvl").textContent="Level 1";Object.assign(E,{x:3000,y:0,rage:0,open:.15});
 Object.assign(pos,{x:60,y:SEA+12,r:90});drawMan();face.innerHTML=FACES[0];arms("swimA");
 $("msg").textContent="Tap Start to go for a swim!";$("start").classList.add("show");
 requestAnimationFrame(loop);
