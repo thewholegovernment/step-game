@@ -62,11 +62,15 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 .card{background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:16px 12px 18px 14px;padding:18px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px}
 .card h2{font:400 28px/1.1 "Gochi Hand",cursive;margin:0}
 .card label{font-size:17px;display:flex;flex-direction:column;gap:4px}
+.card textarea:focus-visible,.card select:focus-visible{outline:3px solid var(--shark);outline-offset:2px}
 .card input[type=password],.card input[type=text]{font:16px "Patrick Hand",sans-serif;height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
 .card .row2{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .card .chk{flex-direction:row;align-items:center;gap:8px;margin-right:auto}
 .card .chk input{width:22px;height:22px}
 .card .note{font-size:15px;opacity:.75;margin:0}
+.card textarea,.card select{font:16px "Patrick Hand",sans-serif;padding:8px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
+.card select{height:46px}.card textarea{resize:vertical;min-height:120px}
+.card .prev{margin:0;padding-left:20px;font-size:16px}.card .prev:empty{display:none}
 .card button{height:46px;padding:0 18px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font:400 21px "Gochi Hand",cursive;cursor:pointer}
 .card button.go{background:var(--shark);color:#06222a}
 .card button:disabled{opacity:.4;cursor:default}
@@ -117,7 +121,7 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 <body>
 <main>
  <header><h1>Step Game</h1><div class="score" id="score">Saved 0 · Lost 0</div></header>
- <div class="top"><div class="lvl" id="lvl"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="diff" id="diff" role="group" aria-label="Difficulty"><button data-d="0">Easy</button><button data-d="1">Medium</button><button data-d="2">Hard</button></div><button class="tbtn" id="snd" aria-pressed="true">🔊 Sound on</button><button class="tbtn" id="tbtn">✏️ Teacher word</button></div></div>
+ <div class="top"><div class="lvl" id="lvl"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="diff" id="diff" role="group" aria-label="Difficulty"><button data-d="0">Easy</button><button data-d="1">Medium</button><button data-d="2">Hard</button></div><button class="tbtn" id="snd" aria-pressed="true">🔊 Sound on</button><button class="tbtn" id="nbtn">😄 Silly sentences</button><button class="tbtn" id="tbtn">✏️ Teacher word</button></div></div>
  <div class="scene">
   <svg id="svg" viewBox="-14 -30 428 500" preserveAspectRatio="xMinYMid meet" aria-label="A stick man on a staircase above a sea with an enemy waiting">
    <defs>
@@ -176,6 +180,19 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
    <button type="button" id="tcancel">Cancel</button><button type="submit" class="go" id="tgo" disabled>Start</button></div>
  </form>
 </div>
+<div class="modal" id="nmodal" role="dialog" aria-modal="true" aria-labelledby="nt">
+ <form class="card" id="nform" autocomplete="off">
+  <h2 id="nt">Silly sentences</h2>
+  <label>Student names (one per line, or separated by commas)
+   <textarea id="nlist" rows="6" spellcheck="false" placeholder="Khôi&#10;Lan&#10;Minh"></textarea></label>
+  <label>How often
+   <select id="nmode"><option value="0">Off</option><option value="1">Sometimes (about 1 round in 3)</option><option value="2">Every round</option></select></label>
+  <p class="note">Each name gets a turn before anyone repeats. Sentences only use a fixed list of friendly words, and Easy / Medium / Hard sets how long they are. Names stay on this device.</p>
+  <ul class="prev" id="nprev" aria-live="polite"></ul>
+  <div class="row2"><button type="button" id="nprevb" style="margin-right:auto">Preview</button>
+   <button type="button" id="ncancel">Cancel</button><button type="submit" class="go">Save</button></div>
+ </form>
+</div>
 <script>
 {
 // each category: [easy, medium, hard]
@@ -196,13 +213,45 @@ const WORDS={
  "Feelings":[["HAPPY","SAD","MAD","COLD","HOT"],["ANGRY","SCARED","SLEEPY","HUNGRY","THIRSTY","BORED","PROUD","SHY","GRUMPY","TIRED"],["EXCITED","SURPRISED","NERVOUS","CONFUSED","EMBARRASSED","JEALOUS","CURIOUS","FRIGHTENED","WORRIED"]]
 };
 const LEVELS=["Easy","Medium","Hard"];
+/* ---------- silly sentences with class names ----------
+ Every sentence is built only from the hand-picked words below. Rules that keep them kind:
+ one name per sentence (never two students together), the student always does something fun
+ or clever, and nothing describes or compares the student to anything. */
+const pk=a=>a[Math.random()*a.length|0];
+const an=w=>(/^[AEIO]/.test(w)?"AN ":"A ")+w;
+const SS={
+ can:["SWIM","DANCE","SING","SKIP","JUMP","DRAW","PAINT","JUGGLE","SKATE","WHISTLE"],
+ likes:["CAKE","MANGOES","PIZZA","NOODLES","BOOKS","KITES","ROBOTS","STARS","MUSIC","RAINBOWS","BUBBLES"],
+ pet:["FROG","DUCK","PANDA","ROBOT","DRAGON","PENGUIN","TURTLE","PARROT","OCTOPUS","UNICORN"],
+ star:["STAR","HERO","SUPERHERO","NINJA","ROCK STAR","GENIUS","CHAMPION"],
+ fun:["SWIM","DANCE","SING","PLAY CHESS","EAT PIZZA","READ BOOKS","PLAY FOOTBALL","FLY KITES","BAKE COOKIES","PLAY GUITAR","RIDE BIKES","BUILD SANDCASTLES"],
+ crew:["MONKEYS","PENGUINS","DOLPHINS","PANDAS","DUCKS","GIRAFFES","KOALAS","ROBOTS","DINOSAURS","ALIENS","TURTLES","OTTERS"],
+ ride:["AN ELEPHANT","A DOLPHIN","A DINOSAUR","A GIANT TORTOISE","A CAMEL","A DRAGON","A ROCKET","A FLYING CARPET","A HOT AIR BALLOON"],
+ to:["THE MOON","THE BEACH","THE LIBRARY","THE ZOO","THE NORTH POLE","THE JUNGLE","SCHOOL","THE SUPERMARKET","MARS"],
+ bake:["A CAKE","A PIZZA","PANCAKES","A GIANT COOKIE","CUPCAKES","A SANDWICH"],
+ hungry:["PENGUIN","DRAGON","ELEPHANT","OCTOPUS","GIRAFFE","PANDA","SHARK","ROBOT"],
+ pupil:["PENGUIN","PANDA","ROBOT","GIRAFFE","OCTOPUS","DRAGON","KANGAROO","PARROT"],
+ skill:["PLAY CHESS","RIDE A BIKE","SPEAK ENGLISH","DANCE","PLAY GUITAR","SKATEBOARD","COUNT TO TEN","DO MATHS"],
+ win:["A DANCE CONTEST","A SINGING CONTEST","A RACE","A CHESS GAME","A SPELLING BEE"],
+ rival:["KANGAROO","ROBOT","CHEETAH","PENGUIN","DRAGON","OCTOPUS","GIRAFFE"]
+};
+const TPL=[ // [easy, medium, hard]
+ [n=>`${n} CAN ${pk(SS.can)}`,n=>`${n} LIKES ${pk(SS.likes)}`,n=>`${n} HAS ${an(pk(SS.pet))}`,n=>`${n} IS ${an(pk(SS.star))}`],
+ [n=>`${n} LIKES TO ${pk(SS.fun)} WITH ${pk(SS.crew)}`,n=>`${n} HAS A PET ${pk(SS.pet)}`,n=>`${n} CAN ${pk(SS.can)} ALL DAY`,n=>`${n} IS A ${pk(SS.star)} AT ${pk(["SCHOOL","CHESS","SINGING","DANCING","FOOTBALL"])}`],
+ [n=>`${n} RODE ${pk(SS.ride)} TO ${pk(SS.to)}`,n=>`${n} BAKED ${pk(SS.bake)} FOR A HUNGRY ${pk(SS.hungry)}`,n=>`${n} TAUGHT ${an(pk(SS.pupil))} TO ${pk(SS.skill)}`,
+  n=>`${n} WON ${pk(SS.win)} AGAINST ${an(pk(SS.rival))}`,n=>`${n} WENT TO ${pk(SS.to)} WITH TEN ${pk(SS.crew)}`]
+];
+let names=[],sentMode=0,nameBag=[];
+try{names=JSON.parse(localStorage.getItem("stepNames")||"[]");sentMode=+(localStorage.getItem("stepSentMode")||0);}catch(e){}
+function nextName(){if(!nameBag.length){nameBag=[...names];for(let i=nameBag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[nameBag[i],nameBag[j]]=[nameBag[j],nameBag[i]];}}return nameBag.pop();}
+const sentence=(n,d=diff)=>pk(TPL[d])(n);
 const MAX=6,SEA=330;
 const $=id=>document.getElementById(id);
 const man=$("man"),face=$("face"),enemyG=$("enemy");
 let word="",cat="",guessed=new Set(),wrong=[],busy=false,over=false,won=false,saved=0,lost=0,lvl=0;
 const pos={x:35,y:60,r:0};
 const E={i:0,x:360,y:0,rage:0,open:.15};
-let pending=null,diff=1,recent=[];
+let pending=null,diff=1,recent=[],auto=false;
 try{const d=localStorage.getItem("stepDiff");if(d==="0"||d==="1"||d==="2")diff=+d}catch(e){}
 const isL=c=>c>="A"&&c<="Z";
 const tread=i=>({x:35+50*i,y:60+45*i});
@@ -513,8 +562,9 @@ function showLevel(){$("lvl").textContent=`Level ${lvl+1} · ${ENEMIES[E.i].name
 function button(label){const b=$("again");b.textContent=label;b.classList.toggle("show",!!label);}
 function clearBoard(){wrong=[];guessed=new Set();drawWrongs();$("word").innerHTML="";$("cat").textContent="";buildKb();$("kb").classList.add("rest");}
 function newWord(custom){
- custom=custom||pending;pending=null;
- if(custom){word=custom.word;cat="";}
+ custom=custom||pending;pending=null;let silly=false;auto=!custom;
+ if(!custom&&names.length&&(sentMode===2||(sentMode===1&&Math.random()<1/3))){word=sentence(nextName());cat="";silly=true;}
+ else if(custom){word=custom.word;cat="";}
  else{// pick a category first (so every topic comes up), then a word not used recently
  const cats=Object.keys(WORDS).filter(k=>WORDS[k][diff].length);cat=cats[Math.random()*cats.length|0];
  const list=WORDS[cat][diff],fresh=list.filter(w=>!recent.includes(w));
@@ -522,7 +572,7 @@ function newWord(custom){
  recent.push(word);if(recent.length>60)recent.shift();}
  guessed=new Set();wrong=[];over=false;won=false;
  drawWrongs();drawWord();buildKb();$("kb").classList.remove("rest");button("");showLevel();
- $("cat").textContent=custom?(custom.hint?"Hint: "+custom.hint:"Teacher's word"):`Category: ${cat} · ${LEVELS[diff]}`;
+ $("cat").textContent=silly?`Silly sentence about a classmate · ${LEVELS[diff]}`:custom?(custom.hint?"Hint: "+custom.hint:"Teacher's word"):`Category: ${cat} · ${LEVELS[diff]}`;
 }
 function resetScene(){
  Object.assign(pos,tread(0),{r:0});man.style.opacity=1;drawMan();mood(0);
@@ -633,7 +683,7 @@ async function guess(c){
  wrong.push(c);btn.classList.add("miss");btn.disabled=true;drawWrongs();busy=true;SFX.wrong(wrong.length);
  if(wrong.length>=MAX){
   over=true;lost++;score();$("msg").textContent="Oh no…";await fall();
-  $("msg").textContent=`Got him! The word was ${word}.`;drawWord(true);button("Try again");
+  $("msg").textContent=`Got him! The ${word.includes(" ")?"answer":"word"} was ${word}.`;drawWord(true);button("Try again");
  }else{
   $("msg").textContent=["Uh oh…","Careful!","Not that one…","He's getting nervous!","Last step!"][wrong.length-1];
   await stepDown(wrong.length);mood(wrong.length);
@@ -645,7 +695,7 @@ function next(){if(busy)return;won?swim():startOver();}
 
 $("kb").addEventListener("click",e=>{const b=e.target.closest("button");if(b)guess(b.dataset.k);});
 document.addEventListener("keydown",e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||$("modal").classList.contains("open"))return;
+ if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector(".modal.open"))return;
  const k=e.key.toUpperCase();
  if(/^[A-Z]$/.test(k))guess(k);else if(k==="ENTER"){if($("start").classList.contains("show"))intro();else if(cardOn)cardDone();else if(over)next();}
 });
@@ -661,9 +711,23 @@ function setDiff(d,user){diff=d;try{localStorage.setItem("stepDiff",d)}catch(e){
  document.querySelectorAll("#diff button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.d===d)));
  if(!user)return;
  // swap the word straight away if this round hasn't started yet; otherwise it applies from the next word
- if(!busy&&!over&&cat&&!wrong.length&&!guessed.size){newWord();$("msg").textContent=`${LEVELS[d]} words! Watch out for ${ENEMIES[E.i].intro}!`;}
+ if(!busy&&!over&&auto&&!wrong.length&&!guessed.size){newWord();$("msg").textContent=`${LEVELS[d]} words! Watch out for ${ENEMIES[E.i].intro}!`;}
  else $("msg").textContent=`The next word will be ${LEVELS[d].toLowerCase()}.`;}
 $("diff").addEventListener("click",e=>{const b=e.target.closest("button");if(b){b.blur();setDiff(+b.dataset.d,true);}});setDiff(diff,false);
+// silly sentences settings
+const nmodal=$("nmodal"),parseNames=v=>[...new Set(v.split(/[\n,;]+/).map(clean).map(x=>x.replace(/[^A-Z '\-]/g,"").trim().slice(0,20)).filter(x=>/[A-Z]/.test(x)))].slice(0,80);
+function openN(){$("nlist").value=names.join("\n");$("nmode").value=String(names.length?sentMode:0);$("nprev").innerHTML="";nmodal.classList.add("open");setTimeout(()=>$("nlist").focus(),50);}
+function closeN(){nmodal.classList.remove("open");$("nbtn").focus();}
+$("nbtn").addEventListener("click",openN);$("ncancel").addEventListener("click",closeN);
+nmodal.addEventListener("click",e=>{if(e.target===nmodal)closeN();});nmodal.addEventListener("keydown",e=>{if(e.key==="Escape")closeN();});
+$("nprevb").addEventListener("click",()=>{const l=parseNames($("nlist").value);
+ $("nprev").innerHTML=l.length?[0,1,2,0,1,2].map(d=>`<li>${sentence(pk(l),d)}</li>`).join(""):"<li>Add some names first.</li>";});
+$("nform").addEventListener("submit",e=>{e.preventDefault();
+ names=parseNames($("nlist").value);sentMode=names.length?+$("nmode").value:0;nameBag=[];
+ try{localStorage.setItem("stepNames",JSON.stringify(names));localStorage.setItem("stepSentMode",String(sentMode));}catch(e){}
+ closeN();
+ if(sentMode&&!busy&&!over&&!wrong.length&&!guessed.size&&auto){newWord();$("msg").textContent="Silly sentences are on! 😄";}
+ else $("msg").textContent=sentMode?"Silly sentences start next round 😄":"Silly sentences are off.";});
 $("tcancel").addEventListener("click",closeT);
 modal.addEventListener("click",e=>{if(e.target===modal)closeT();});
 modal.addEventListener("keydown",e=>{if(e.key==="Escape")closeT();});
