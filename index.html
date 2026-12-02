@@ -52,6 +52,14 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 .diff button:first-child{border-left:0}
 .diff button[aria-pressed=true]{background:var(--shark);color:#06222a}
 .diff button:focus-visible{outline:3px solid var(--shark);outline-offset:-4px}
+.menuw{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:4;width:260px;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--bg);border:2px solid var(--ink);border-radius:14px 10px 16px 12px;box-shadow:4px 4px 0 var(--ink)}
+.menu[hidden]{display:none}
+.mh{margin:0;font-size:16px;opacity:.7}
+.menu .diff button{flex:1;padding:0 4px}
+.mi{height:46px;padding:0 12px;text-align:left;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);font:400 20px "Gochi Hand",cursive;cursor:pointer}
+.mi:focus-visible{outline:3px solid var(--shark);outline-offset:2px}
+@media (hover:hover){.mi:hover,.diff button:hover:not([aria-pressed=true]){background:var(--soft)}}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .word .wg{display:inline-flex;gap:8px}
 .word{gap:10px 34px}
@@ -121,7 +129,8 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 <body>
 <main>
  <header><h1>Step Game</h1><div class="score" id="score">Saved 0 · Lost 0</div></header>
- <div class="top"><div class="lvl" id="lvl"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="diff" id="diff" role="group" aria-label="Difficulty"><button data-d="0">Easy</button><button data-d="1">Medium</button><button data-d="2">Hard</button></div><button class="tbtn" id="snd" aria-pressed="true">🔊 Sound on</button><button class="tbtn" id="nbtn">😄 Silly sentences</button><button class="tbtn" id="tbtn">✏️ Teacher word</button></div></div>
+ <div class="top"><div class="lvl" id="lvl"></div><div class="menuw"><button class="tbtn" id="mbtn" aria-expanded="false" aria-controls="menu">☰ Menu</button>
+  <div class="menu" id="menu" hidden><p class="mh">Word level</p><div class="diff" id="diff" role="group" aria-label="Difficulty"><button data-d="0">Easy</button><button data-d="1">Medium</button><button data-d="2">Hard</button></div><button class="mi" id="snd" aria-pressed="true">🔊 Sound on</button><button class="mi" id="nbtn">😄 Silly sentences…</button><button class="mi" id="tbtn">✏️ Teacher word…</button></div></div></div>
  <div class="scene">
   <svg id="svg" viewBox="-14 -30 428 500" preserveAspectRatio="xMinYMid meet" aria-label="A stick man on a staircase above a sea with an enemy waiting">
    <defs>
@@ -704,8 +713,14 @@ $("again").addEventListener("click",next);
 const clean=v=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"D").toUpperCase().replace(/[^A-Z '\-!?.,]/g,"").replace(/\s+/g," ").trim();
 const modal=$("modal"),tw=$("tword"),th=$("thint");
 function openT(){tw.value="";th.value="";$("tshow").checked=false;tw.type="password";$("tgo").disabled=true;modal.classList.add("open");setTimeout(()=>tw.focus(),50);}
-function closeT(){modal.classList.remove("open");$("tbtn").focus();}
-$("tbtn").addEventListener("click",openT);
+function closeT(){modal.classList.remove("open");$("mbtn").focus();}
+// menu
+const menu=$("menu"),mbtn=$("mbtn");
+function menuOpen(o){menu.hidden=!o;mbtn.setAttribute("aria-expanded",String(o));}
+mbtn.addEventListener("click",()=>{menuOpen(menu.hidden);if(!menu.hidden)menu.querySelector("button[aria-pressed=true]")?.focus();});
+document.addEventListener("pointerdown",e=>{if(!menu.hidden&&!e.target.closest(".menuw"))menuOpen(false);});
+menu.addEventListener("keydown",e=>{if(e.key==="Escape"){menuOpen(false);mbtn.focus();}});
+$("tbtn").addEventListener("click",()=>{menuOpen(false);openT();});
 $("snd").addEventListener("click",()=>{unlock();setMute(!muted);if(!muted)SFX.ding();});setMute(muted);
 function setDiff(d,user){diff=d;try{localStorage.setItem("stepDiff",d)}catch(e){}
  document.querySelectorAll("#diff button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.d===d)));
@@ -713,12 +728,12 @@ function setDiff(d,user){diff=d;try{localStorage.setItem("stepDiff",d)}catch(e){
  // swap the word straight away if this round hasn't started yet; otherwise it applies from the next word
  if(!busy&&!over&&auto&&!wrong.length&&!guessed.size){newWord();$("msg").textContent=`${LEVELS[d]} words! Watch out for ${ENEMIES[E.i].intro}!`;}
  else $("msg").textContent=`The next word will be ${LEVELS[d].toLowerCase()}.`;}
-$("diff").addEventListener("click",e=>{const b=e.target.closest("button");if(b){b.blur();setDiff(+b.dataset.d,true);}});setDiff(diff,false);
+$("diff").addEventListener("click",e=>{const b=e.target.closest("button");if(b){setDiff(+b.dataset.d,true);menuOpen(false);b.blur();}});setDiff(diff,false);
 // silly sentences settings
 const nmodal=$("nmodal"),parseNames=v=>[...new Set(v.split(/[\n,;]+/).map(clean).map(x=>x.replace(/[^A-Z '\-]/g,"").trim().slice(0,20)).filter(x=>/[A-Z]/.test(x)))].slice(0,80);
 function openN(){$("nlist").value=names.join("\n");$("nmode").value=String(names.length?sentMode:0);$("nprev").innerHTML="";nmodal.classList.add("open");setTimeout(()=>$("nlist").focus(),50);}
-function closeN(){nmodal.classList.remove("open");$("nbtn").focus();}
-$("nbtn").addEventListener("click",openN);$("ncancel").addEventListener("click",closeN);
+function closeN(){nmodal.classList.remove("open");$("mbtn").focus();}
+$("nbtn").addEventListener("click",()=>{menuOpen(false);openN();});$("ncancel").addEventListener("click",closeN);
 nmodal.addEventListener("click",e=>{if(e.target===nmodal)closeN();});nmodal.addEventListener("keydown",e=>{if(e.key==="Escape")closeN();});
 $("nprevb").addEventListener("click",()=>{const l=parseNames($("nlist").value);
  $("nprev").innerHTML=l.length?[0,1,2,0,1,2].map(d=>`<li>${sentence(pk(l),d)}</li>`).join(""):"<li>Add some names first.</li>";});
