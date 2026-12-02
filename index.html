@@ -47,6 +47,11 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 .again.show{display:block}
 .tbtn{align-self:flex-start;height:44px;padding:0 16px;border:2px dashed var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font:400 19px "Gochi Hand",cursive;cursor:pointer}
 .tbtn:focus-visible,.modal button:focus-visible,.modal input:focus-visible{outline:3px solid var(--shark);outline-offset:2px}
+.diff{display:flex;border:2px solid var(--ink);border-radius:12px;overflow:hidden;height:44px}
+.diff button{border:0;border-left:2px solid var(--ink);background:var(--bg);color:var(--ink);font:400 19px "Gochi Hand",cursive;padding:0 12px;cursor:pointer}
+.diff button:first-child{border-left:0}
+.diff button[aria-pressed=true]{background:var(--shark);color:#06222a}
+.diff button:focus-visible{outline:3px solid var(--shark);outline-offset:-4px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .word .wg{display:inline-flex;gap:8px}
 .word{gap:10px 34px}
@@ -112,7 +117,7 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 <body>
 <main>
  <header><h1>Step Game</h1><div class="score" id="score">Saved 0 · Lost 0</div></header>
- <div class="top"><div class="lvl" id="lvl"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="tbtn" id="snd" aria-pressed="true">🔊 Sound on</button><button class="tbtn" id="tbtn">✏️ Teacher word</button></div></div>
+ <div class="top"><div class="lvl" id="lvl"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="diff" id="diff" role="group" aria-label="Difficulty"><button data-d="0">Easy</button><button data-d="1">Medium</button><button data-d="2">Hard</button></div><button class="tbtn" id="snd" aria-pressed="true">🔊 Sound on</button><button class="tbtn" id="tbtn">✏️ Teacher word</button></div></div>
  <div class="scene">
   <svg id="svg" viewBox="-14 -30 428 500" preserveAspectRatio="xMinYMid meet" aria-label="A stick man on a staircase above a sea with an enemy waiting">
    <defs>
@@ -173,21 +178,32 @@ h1{font:400 34px/1.05 "Gochi Hand",cursive;margin:0}
 </div>
 <script>
 {
+// each category: [easy, medium, hard]
 const WORDS={
- "Animal":["ELEPHANT","GIRAFFE","PENGUIN","KANGAROO","OCTOPUS","DOLPHIN","TORTOISE","HEDGEHOG","FLAMINGO","CROCODILE","PANDA","SQUIRREL"],
- "Food":["PANCAKE","SPAGHETTI","AVOCADO","PINEAPPLE","DUMPLING","NOODLES","SANDWICH","CHOCOLATE","MANGO","PRETZEL","BURRITO","CUPCAKE"],
- "At the beach":["SANDCASTLE","SEASHELL","LIGHTHOUSE","SURFBOARD","SUNSCREEN","JELLYFISH","SEAGULL","LIFEGUARD","STARFISH","SNORKEL"],
- "Around the house":["UMBRELLA","TOOTHBRUSH","BLANKET","KETTLE","CURTAIN","STAIRCASE","CUSHION","TELEVISION","BOOKSHELF","LADDER"],
- "Places":["VOLCANO","WATERFALL","DESERT","JUNGLE","LIBRARY","MUSEUM","AIRPORT","ISLAND","CASTLE","HOSPITAL"],
- "Things that move":["BICYCLE","HELICOPTER","SUBMARINE","SKATEBOARD","ROCKET","SCOOTER","SAILBOAT","TRACTOR","ESCALATOR","BALLOON"]
+ "Animals":[["CAT","DOG","COW","PIG","HEN","DUCK","FROG","BEAR","LION","FISH","BIRD","GOAT","FOX","OWL","BEE","ANT","WOLF","DEER","SEAL","CRAB"],["MONKEY","RABBIT","TIGER","ZEBRA","HORSE","SHEEP","MOUSE","SNAKE","TURTLE","PARROT","DONKEY","SPIDER","CAMEL","EAGLE","SHARK","WHALE","PANDA","KOALA","LIZARD","PENGUIN","DOLPHIN","GIRAFFE","OCTOPUS","SQUIRREL"],["ELEPHANT","KANGAROO","TORTOISE","HEDGEHOG","FLAMINGO","CROCODILE","BUTTERFLY","CHIMPANZEE","RHINOCEROS","HIPPOPOTAMUS","CATERPILLAR","GRASSHOPPER","CHAMELEON","PORCUPINE","ALLIGATOR","LADYBIRD","ORANGUTAN","SCORPION"]],
+ "Food":[["CAKE","RICE","EGG","MILK","BREAD","SOUP","PIE","TEA","APPLE","PEAR","PLUM","CORN","BEAN","JAM","NUT","MEAT"],["BANANA","ORANGE","CHEESE","BUTTER","COOKIE","PIZZA","PASTA","SALAD","CARROT","ONION","POTATO","TOMATO","NOODLES","LEMON","MANGO","GRAPES","HONEY","YOGURT","POPCORN","CHERRY"],["PANCAKE","SPAGHETTI","AVOCADO","PINEAPPLE","DUMPLING","SANDWICH","CHOCOLATE","PRETZEL","BURRITO","CUPCAKE","WATERMELON","STRAWBERRY","BROCCOLI","CAULIFLOWER","HAMBURGER","BLUEBERRY","CUCUMBER","ICE CREAM","FRENCH FRIES","HOT DOG"]],
+ "At the beach":[["SAND","SEA","SHELL","WAVE","SWIM","SUN","HAT","BOAT"],["BUCKET","SPADE","TOWEL","OCEAN","CORAL","PICNIC","SURFER","SEAWEED"],["SANDCASTLE","SEASHELL","LIGHTHOUSE","SURFBOARD","SUNSCREEN","JELLYFISH","SEAGULL","LIFEGUARD","STARFISH","SNORKEL","SUNGLASSES","BEACH BALL","ROCK POOL"]],
+ "Around the house":[["BED","BATH","DOOR","LAMP","SOFA","CUP","BOWL","FORK","SPOON","KEY","BOX","ROOF"],["CHAIR","TABLE","PILLOW","KETTLE","MIRROR","CARPET","WINDOW","TOWEL","CLOCK","KITCHEN","CURTAIN","BLANKET","GARDEN","LADDER"],["UMBRELLA","TOOTHBRUSH","STAIRCASE","CUSHION","TELEVISION","BOOKSHELF","REFRIGERATOR","TOOTHPASTE","WARDROBE","MICROWAVE","WASHING MACHINE","ALARM CLOCK","FRYING PAN"]],
+ "Places":[["PARK","ZOO","SHOP","FARM","CITY","HOME","BANK","POOL","CAFE","TOWN"],["MARKET","HOTEL","BEACH","JUNGLE","DESERT","ISLAND","CASTLE","BRIDGE","CINEMA","TEMPLE","PALACE","VILLAGE"],["LIBRARY","MUSEUM","AIRPORT","HOSPITAL","SUPERMARKET","RESTAURANT","STADIUM","AQUARIUM","BAKERY","POST OFFICE","TRAIN STATION","SWIMMING POOL"]],
+ "Things that move":[["CAR","BUS","BIKE","BOAT","SHIP","TRAIN","TAXI","VAN","JET"],["TRUCK","PLANE","ROCKET","SCOOTER","TRACTOR","BALLOON","CANOE","KAYAK"],["BICYCLE","HELICOPTER","SUBMARINE","SKATEBOARD","SAILBOAT","ESCALATOR","AMBULANCE","FIRE ENGINE","HOT AIR BALLOON","ROLLER COASTER","SPACESHIP"]],
+ "At school":[["PEN","BOOK","DESK","BAG","MAP","BELL","GLUE","TEST","CLASS"],["PENCIL","ERASER","RULER","TEACHER","LESSON","SCHOOL","PAPER","CRAYON","STUDENT","SCIENCE","MUSIC"],["SCISSORS","HOMEWORK","NOTEBOOK","PLAYGROUND","DICTIONARY","CALCULATOR","BLACKBOARD","SHARPENER","BACKPACK","CLASSROOM","TIMETABLE","ALPHABET","GEOGRAPHY","MATHEMATICS"]],
+ "The body":[["ARM","LEG","EYE","EAR","NOSE","HAND","FOOT","HAIR","NECK","KNEE","TOE","LIP","BACK","CHIN"],["MOUTH","FINGER","ELBOW","TEETH","TONGUE","THUMB","ANKLE","WRIST","CHEEK","STOMACH"],["SHOULDER","EYEBROW","EYELASH","SKELETON","FOREHEAD","MOUSTACHE","KNUCKLE","FINGERNAIL","BELLY BUTTON"]],
+ "Clothes":[["HAT","CAP","SOCK","SHOE","COAT","DRESS","BELT","TIE"],["SHIRT","SKIRT","JACKET","JEANS","SCARF","GLOVES","BOOTS","SHORTS","SANDALS","SWEATER","UNIFORM","T-SHIRT"],["TROUSERS","PYJAMAS","RAINCOAT","SWIMSUIT","SLIPPERS","NECKLACE","BRACELET","HANDBAG","DRESSING GOWN","BASEBALL CAP"]],
+ "Weather and nature":[["SUN","RAIN","SNOW","WIND","SKY","TREE","LEAF","STAR","MOON","HILL","ROCK","LAKE"],["CLOUD","STORM","RAINBOW","FLOWER","RIVER","FOREST","PLANET","GRASS","SUNNY","CLOUDY"],["LIGHTNING","THUNDER","TORNADO","HURRICANE","SUNFLOWER","WATERFALL","VOLCANO","MOUNTAIN","EARTHQUAKE","SNOWFLAKE","RAINFOREST"]],
+ "Jobs":[["CHEF","COOK","VET","BAKER","NURSE","PILOT","KING","QUEEN"],["DOCTOR","FARMER","DRIVER","DENTIST","SINGER","DANCER","WAITER","CLOWN","ARTIST","PLUMBER"],["FIREFIGHTER","ASTRONAUT","SCIENTIST","PHOTOGRAPHER","MECHANIC","ENGINEER","JOURNALIST","LIBRARIAN","HAIRDRESSER","POLICE OFFICER"]],
+ "Sports and games":[["BALL","GOLF","KITE","SWIM","RUN","JUMP","JUDO","DICE"],["TENNIS","SOCCER","HOCKEY","BOXING","KARATE","SKIING","CHESS","RUGBY","PUZZLE","CYCLING"],["BADMINTON","BASKETBALL","VOLLEYBALL","SWIMMING","GYMNASTICS","TABLE TENNIS","HIDE AND SEEK","JUMP ROPE","TUG OF WAR"]],
+ "Colours and shapes":[["RED","BLUE","PINK","GREEN","BLACK","WHITE","GREY","OVAL","STAR"],["YELLOW","ORANGE","PURPLE","SQUARE","CIRCLE","HEART","BROWN","SILVER","GOLD"],["TRIANGLE","RECTANGLE","DIAMOND","PENTAGON","HEXAGON","TURQUOISE","CRESCENT"]],
+ "Feelings":[["HAPPY","SAD","MAD","COLD","HOT"],["ANGRY","SCARED","SLEEPY","HUNGRY","THIRSTY","BORED","PROUD","SHY","GRUMPY","TIRED"],["EXCITED","SURPRISED","NERVOUS","CONFUSED","EMBARRASSED","JEALOUS","CURIOUS","FRIGHTENED","WORRIED"]]
 };
+const LEVELS=["Easy","Medium","Hard"];
 const MAX=6,SEA=330;
 const $=id=>document.getElementById(id);
 const man=$("man"),face=$("face"),enemyG=$("enemy");
 let word="",cat="",guessed=new Set(),wrong=[],busy=false,over=false,won=false,saved=0,lost=0,lvl=0;
 const pos={x:35,y:60,r:0};
 const E={i:0,x:360,y:0,rage:0,open:.15};
-let pending=null;
+let pending=null,diff=1,recent=[];
+try{const d=localStorage.getItem("stepDiff");if(d==="0"||d==="1"||d==="2")diff=+d}catch(e){}
 const isL=c=>c>="A"&&c<="Z";
 const tread=i=>({x:35+50*i,y:60+45*i});
 // enemy waits on the right, in the open water, and creeps closer with each wrong guess
@@ -312,14 +328,23 @@ const ENEMIES=[
    ${eyes(f(-R*.5),f(-R*.1),f(cy-R*.3),c,2.6)}${brows(-R*.5,-R*.1,cy-R*.3-8,r,c)}
    <ellipse cx="${f(-R+5)}" cy="${f(cy+R*.15)}" rx="${3+o*2}" ry="${2+o*4}" fill="none" stroke="${c}" stroke-width="2.6"/>`}},
  {name:"Silly sea serpent",snd:()=>{noise(.7,.35,"highpass",2500,5000,.05);tone(140,.4,"sawtooth",.1,.1,90,500);},intro:"a SILLY SEA SERPENT",draw:(r,o,t)=>{
-  const c="#00897b",sw=Math.sin(t*(1.5+r*2))*(4+r*6),ph=Math.sin(t*3)*4;
-  const tube=d=>`<path d="${d}" stroke="${c}" stroke-width="20" fill="none" stroke-linecap="round"/><path d="${d}" stroke="var(--bg)" stroke-width="14" fill="none" stroke-linecap="round"/>`;
-  return `${tube(`M18,6 Q34,${(-34+ph).toFixed(1)} 50,6`)}${tube(`M62,6 Q74,${(-26-ph).toFixed(1)} 86,6`)}${tube(`M-4,8 Q-2,-40 ${(-22+sw).toFixed(1)},-70`)}
-   <g transform="translate(${(-26+sw).toFixed(1)},-80) rotate(${sw.toFixed(1)})">
+  // one long body that dives in and out of the water: drawn whole, then clipped at the waterline
+  const c="#00897b",sw=Math.sin(t*(1.5+r*2))*(4+r*6),ph=t*(1.6+r*2.4),f=n=>n.toFixed(1);
+  const tube=(d,w=18)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="var(--bg)" stroke-width="${w-6}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let d="",prev=null,rip="";
+  for(let x=8;x<=132;x+=3){const u=(x-8)/124,env=Math.sin(Math.PI*u)**.7,y=22-env*(14+30*Math.sin(u*Math.PI*3-ph));
+   d+=(d?"L":"M")+f(x)+","+f(y);
+   if(prev&&(prev.y>0)!==(y>0)){const cx=prev.x+(x-prev.x)*prev.y/(prev.y-y);rip+=L(y<0?`M${f(cx-9)},1 q-4,-4 -9,-1`:`M${f(cx+9)},1 q4,-4 9,-1`,"var(--sea)",2.2);}
+   prev={x,y};}
+  const tw=Math.sin(t*(3+r*3))*6;
+  return `<g transform="translate(-10,0) scale(.82)"><clipPath id="serpClip"><rect x="-300" y="-300" width="600" height="300"/></clipPath>
+   <g clip-path="url(#serpClip)">${tube(`M128,26 Q138,0 ${f(150+tw)},-22`,14)}${tube(d)}${tube(`M6,24 Q-2,-40 ${f(-22+sw)},-70`)}</g>${rip}
+   ${L("M-6,1 q-4,-4 -9,-1 M15,1 q4,-4 9,-1","var(--sea)",2.2)}
+   <g transform="translate(${f(-26+sw)},-80) rotate(${f(sw)})">
     <g transform="rotate(${-o*28} 16 4)">${F("M16,4 L-30,4 Q-24,14 12,13 Z",c,2.6)}</g>
     ${r>.4?L(`M-30,${3+o*8} l-10,1 l-5,-4 M-40,${4+o*8} l-5,4`,"#e53935",2):""}
     ${F("M18,6 Q22,-18 -2,-18 Q-26,-16 -34,2 Q-10,8 18,6 Z",c,2.6)}${L("M-6,-17 l-2,-10 l6,6 l2,-10 l5,9 l4,-8 l1,12",c,2.4)}
-    <circle cx="2" cy="-7" r="2.8" fill="${c}"/>${L(`M-6,${-14-r*3} L7,-11`,c,2.4)}<circle cx="-28" cy="-4" r="1.4" fill="${c}"/></g>`}},
+    <circle cx="2" cy="-7" r="2.8" fill="${c}"/>${L(`M-6,${-14-r*3} L7,-11`,c,2.4)}<circle cx="-28" cy="-4" r="1.4" fill="${c}"/></g></g>`}},
  {name:"Moody walrus",snd:()=>{tone(160,.3,"sawtooth",.2,.05,240,500);tone(240,.5,"sawtooth",.18,.3,120,450);},intro:"a MOODY WALRUS",draw:(r,o,t)=>{
   const c="#8d6e63",sway=Math.sin(t*1.4)*(3+r*4),f=Math.sin(t*(4+r*7))*(6+r*6);
   return `<g transform="rotate(${sway.toFixed(1)})">${L(`M-44,-14 q-14,${(-4-f).toFixed(1)} -26,${(2+f*.3).toFixed(1)} M44,-14 q14,${(-4+f).toFixed(1)} 26,${(2-f*.3).toFixed(1)}`,c)}
@@ -349,12 +374,19 @@ const ENEMIES=[
    <circle cx="${-13+ +px}" cy="${-50+ +py}" r="3.4" fill="${c}"/><circle cx="${13- +px}" cy="${-50+ +py}" r="3.4" fill="${c}"/>${brows(-13,13,-62,r,c)}
    ${o>.5?`<path d="M-12,-30 Q0,${-30+o*14} 12,-30 Z" fill="var(--bg)" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>${L("M-8,-30 l2,5 l2,-5 M4,-30 l2,5 l2,-5",c,2)}`:L("M-12,-28 H12 M-8,-28 l2,5 l2,-5 M4,-28 l2,5 l2,-5",c,2.4)}</g>`}},
  {name:"Hungry frog",snd:()=>{tone(170,.12,"sawtooth",.18,.05,120,600);tone(200,.18,"sawtooth",.18,.22,130,600);},intro:"a HUNGRY FROG",draw:(r,o,t)=>{
-  const c="#7cb342",z=Math.max(0,Math.sin(t*(1.4+r*2.2))),tg=z**6*(50+r*70),hop=-(Math.abs(Math.sin(t*1.2))**8)*(6+r*10),thr=4+Math.sin(t*5)*2*(1+r);
-  return `<g transform="translate(0,${hop.toFixed(1)})">
-   ${tg>2?L(`M-26,-24 Q${(-26-tg/2).toFixed(1)},${(-34-tg*.08).toFixed(1)} ${(-26-tg).toFixed(1)},-30`,"#e57373",4)+`<circle cx="${(-26-tg).toFixed(1)}" cy="-30" r="5" fill="#e57373"/>`:""}
-   ${F("M-48,0 Q-54,-38 -30,-48 Q0,-56 30,-48 Q54,-38 48,0 Z",c)}<ellipse cx="0" cy="-12" rx="18" ry="${thr.toFixed(1)}" fill="var(--bg)" stroke="${c}" stroke-width="2.4"/>
+  const c="#7cb342",tc="#e57373",z=Math.max(0,Math.sin(t*(1.4+r*2.2))),tg=z**6*(50+r*70),hop=-(Math.abs(Math.sin(t*1.2))**8)*(6+r*10),f=n=>n.toFixed(1);
+  // the mouth opens whenever the tongue shoots out, so the tongue always comes from the middle of the mouth
+  const m=Math.max(o,Math.min(1,tg/14)),low=-26+4+m*14;
+  const mouth=m>.25?`<path d="M-28,-28 Q0,-24 28,-28 Q0,${f(low+6)} -28,-28 Z" fill="#f8bbd0" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`
+   :L("M-28,-30 Q0,-14 28,-30",c)+L("M-28,-30 l-4,-3 M28,-30 l4,-3",c,2.4);
+  const tongue=tg>2?L(`M0,${f(low-4)} Q${f(-tg*.5)},${f(low+4)} ${f(-tg)},-30`,tc,5)+`<circle cx="${f(-tg)}" cy="-30" r="5.5" fill="${tc}"/>`:"";
+  return `<g transform="translate(0,${f(hop)})">
+   ${F("M-48,0 Q-54,-38 -30,-48 Q0,-56 30,-48 Q54,-38 48,0 Z",c)}
    <circle cx="-22" cy="-52" r="13" fill="var(--bg)" stroke="${c}" stroke-width="3"/><circle cx="22" cy="-52" r="13" fill="var(--bg)" stroke="${c}" stroke-width="3"/>
-   ${eyes(-25,19,-51,c,4)}${brows(-22,22,-67,r,c)}${L(`M-34,-26 Q0,${-18+o*8} 34,-26`,c)}</g>`}}
+   ${eyes(-25,19,-51,c,4)}${brows(-22,22,-67,r,c)}
+   <circle cx="-5" cy="-40" r="1.6" fill="${c}"/><circle cx="5" cy="-40" r="1.6" fill="${c}"/>
+   <circle cx="-36" cy="-20" r="4" fill="#f48fb1" opacity=".55"/><circle cx="36" cy="-20" r="4" fill="#f48fb1" opacity=".55"/>
+   ${mouth}${tongue}</g>`}}
 ];
 // particles: bubbles, drops, fish
 const P=[];let last=0;
@@ -483,11 +515,14 @@ function clearBoard(){wrong=[];guessed=new Set();drawWrongs();$("word").innerHTM
 function newWord(custom){
  custom=custom||pending;pending=null;
  if(custom){word=custom.word;cat="";}
- else{const cats=Object.keys(WORDS);cat=cats[Math.random()*cats.length|0];
- const list=WORDS[cat];let w;do{w=list[Math.random()*list.length|0]}while(w===word&&list.length>1);word=w;}
+ else{// pick a category first (so every topic comes up), then a word not used recently
+ const cats=Object.keys(WORDS).filter(k=>WORDS[k][diff].length);cat=cats[Math.random()*cats.length|0];
+ const list=WORDS[cat][diff],fresh=list.filter(w=>!recent.includes(w));
+ word=(fresh.length?fresh:list)[Math.random()*(fresh.length||list.length)|0];
+ recent.push(word);if(recent.length>60)recent.shift();}
  guessed=new Set();wrong=[];over=false;won=false;
  drawWrongs();drawWord();buildKb();$("kb").classList.remove("rest");button("");showLevel();
- $("cat").textContent=custom?(custom.hint?"Hint: "+custom.hint:"Teacher's word"):"Category: "+cat;
+ $("cat").textContent=custom?(custom.hint?"Hint: "+custom.hint:"Teacher's word"):`Category: ${cat} · ${LEVELS[diff]}`;
 }
 function resetScene(){
  Object.assign(pos,tread(0),{r:0});man.style.opacity=1;drawMan();mood(0);
@@ -622,6 +657,13 @@ function openT(){tw.value="";th.value="";$("tshow").checked=false;tw.type="passw
 function closeT(){modal.classList.remove("open");$("tbtn").focus();}
 $("tbtn").addEventListener("click",openT);
 $("snd").addEventListener("click",()=>{unlock();setMute(!muted);if(!muted)SFX.ding();});setMute(muted);
+function setDiff(d,user){diff=d;try{localStorage.setItem("stepDiff",d)}catch(e){}
+ document.querySelectorAll("#diff button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.d===d)));
+ if(!user)return;
+ // swap the word straight away if this round hasn't started yet; otherwise it applies from the next word
+ if(!busy&&!over&&cat&&!wrong.length&&!guessed.size){newWord();$("msg").textContent=`${LEVELS[d]} words! Watch out for ${ENEMIES[E.i].intro}!`;}
+ else $("msg").textContent=`The next word will be ${LEVELS[d].toLowerCase()}.`;}
+$("diff").addEventListener("click",e=>{const b=e.target.closest("button");if(b){b.blur();setDiff(+b.dataset.d,true);}});setDiff(diff,false);
 $("tcancel").addEventListener("click",closeT);
 modal.addEventListener("click",e=>{if(e.target===modal)closeT();});
 modal.addEventListener("keydown",e=>{if(e.key==="Escape")closeT();});
